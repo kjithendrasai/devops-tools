@@ -1,0 +1,60 @@
+# ~/sre-training/.github/workflows/terraform.yml
+name: Terraform checks
+on:
+  pull_request:
+  push:
+    branches: [main, master]   # devops-lab uses master
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.17.3'
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Trivy
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+      - name: Scan Terraform for misconfigurations
+        run: trivy config --severity HIGH,CRITICAL --exit-code 0 infra
+  plan:
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    needs: [validate, scan]
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.17.3'
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: >
+          terraform init
+          -backend-config="bucket=${{ vars.STATE_BUCKET }}"
+          -backend-config="key=training/${{ vars.OWNER }}/dev/terraform.tfstate"
+          -backend-config="region=us-east-1"
+          -backend-config="use_lockfile=true"
+          -backend-config="encrypt=true"
+      - run: >
+          terraform plan -input=false
+          -var="region=us-east-1" -var="owner=${{ vars.OWNER }}"
+          -var="lab_bucket=${{ vars.LAB_BUCKET }}"

@@ -1,0 +1,25 @@
+# JFrog Artifactory OSS + PostgreSQL (training use only).
+# Prepare once:  sudo bash tools/artifactory/prepare.sh
+# Start:         docker compose -f tools/artifactory/compose.yaml up -d
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: artifactory
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: artifactorydb
+    volumes:
+      - artifactory_db:/var/lib/postgresql/data
+    restart: unless-stopped
+  artifactory:
+    image: releases-docker.jfrog.io/jfrog/artifactory-oss:latest
+    depends_on:
+      - postgres
+    ports:
+      - "8081:8081"
+      - "8082:8082"
+    volumes:
+      - /opt/jfrog/artifactory/var:/var/opt/jfrog/artifactory
+    restart: unless-stopped
+volumes:
+  artifactory_db:

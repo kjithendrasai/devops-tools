@@ -1,0 +1,31 @@
+# ~/sre-training/k8s/objects.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sample-pod
+  namespace: lab-objects
+  labels:
+    app: sample-pod
+spec:
+  containers:
+    - name: app
+      image: REPLACE_IMAGE
+---
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: sample-rs
+  namespace: lab-objects
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sample-rs
+  template:
+    metadata:
+      labels:
+        app: sample-rs
+    spec:
+      containers:
+        - name: app
+          image: REPLACE_IMAGE

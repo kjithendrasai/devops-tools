@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: oom-demo
+  namespace: lab-faults
+spec:
+  restartPolicy: Never
+  containers:
+    - name: mem
+      image: python:3.12-slim
+      command: ["python", "-c", "import time; x=bytearray(100*1024*1024); time.sleep(20)"]
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {cpu: 100m, memory: 32Mi}

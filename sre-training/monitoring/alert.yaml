@@ -1,0 +1,21 @@
+# ~/sre-training/monitoring/alert.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sre-lab-alerts
+  namespace: monitoring
+  labels: {release: obs}
+spec:
+  groups:
+    - name: sre-lab
+      rules:
+        - alert: LabHighErrorRate
+          expr: |
+            (sum(rate(lab_http_requests_total{status=~"5.."}[1m])) /
+             sum(rate(lab_http_requests_total[1m]))) > 0.05
+            and sum(rate(lab_http_requests_total[1m])) > 0
+          for: 30s
+          labels: {severity: warning}
+          annotations:
+            summary: "Lab service error rate above 5 percent"
+            description: "Check lab-dev deployment and recent changes."

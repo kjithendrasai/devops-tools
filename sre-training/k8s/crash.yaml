@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: crash-demo
+  namespace: lab-faults
+spec:
+  containers:
+    - name: fail
+      image: python:3.12-slim
+      command: ["python", "-c", "raise SystemExit(1)"]
+  restartPolicy: Always

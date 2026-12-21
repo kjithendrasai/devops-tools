@@ -1,0 +1,14 @@
+# ~/sre-training/monitoring/service-monitor.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: sre-lab
+  namespace: monitoring
+  labels: {release: obs}
+spec:
+  namespaceSelector:
+    matchNames: [lab-dev]
+  selector:
+    matchLabels: {app: sre-lab}
+  endpoints:
+    - {port: http, path: /metrics, interval: 15s}

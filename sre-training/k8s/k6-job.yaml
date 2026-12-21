@@ -1,0 +1,26 @@
+# ~/sre-training/k8s/k6-job.yaml  (in-cluster: traffic spreads across Pods)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-load
+  namespace: lab-dev
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 240
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: k6
+          image: grafana/k6:latest
+          args: ["run", "/scripts/load.js"]
+          env:
+            - {name: BASE_URL, value: "http://sre-lab.lab-dev.svc.cluster.local:8080/"}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+      volumes:
+        - name: scripts
+          configMap: {name: k6-script}

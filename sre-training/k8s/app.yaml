@@ -1,0 +1,44 @@
+# ~/sre-training/k8s/app.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab-dev
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sre-lab
+  namespace: lab-dev
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: sre-lab}
+  template:
+    metadata:
+      labels: {app: sre-lab}
+    spec:
+      containers:
+        - name: app
+          image: REPLACE_IMAGE
+          ports:
+            - {name: http, containerPort: 8080}
+          env:
+            - {name: FAIL_MODE, value: "0"}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sre-lab
+  namespace: lab-dev
+  labels: {app: sre-lab}
+spec:
+  selector: {app: sre-lab}
+  ports:
+    - {name: http, port: 8080, targetPort: http}

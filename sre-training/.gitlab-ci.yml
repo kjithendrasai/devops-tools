@@ -1,0 +1,38 @@
+# ~/sre-training/.gitlab-ci.yml
+stages: [test, build, deploy, promote]
+default:
+  tags: [trusted-lab]
+variables:
+  IMAGE: "$DOCKERHUB_USER/sre-lab:$CI_COMMIT_SHORT_SHA"
+test:
+  stage: test
+  script:
+    - python3 -m venv .venv
+    - .venv/bin/pip install -r requirements.txt
+    - .venv/bin/python -m unittest -v
+build:
+  stage: build
+  script:
+    - docker build -t "$IMAGE" .
+    - trivy image --severity HIGH,CRITICAL --exit-code 1 "$IMAGE"
+    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
+    - docker push "$IMAGE"
+  after_script:
+    - docker logout
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+deploy_dev:
+  stage: deploy
+  script:
+    - helm upgrade --install sre-ci helm/sre-lab -n lab-ci --set-string image="$IMAGE" --atomic --timeout 3m
+  environment: dev
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+promote_uat:
+  stage: promote
+  script:
+    - helm upgrade --install sre-ci helm/sre-lab -n lab-uat --set-string image="$IMAGE" --atomic --timeout 3m
+  environment: uat
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'

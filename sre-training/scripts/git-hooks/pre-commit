@@ -1,0 +1,24 @@
+#!/bin/sh
+# Git pre-commit hook: refuses a commit that would add Terraform working files,
+# state files, private keys or any file over 50 MB (GitHub rejects files over 100 MB).
+# Turn it on once per clone, from the repo root:
+#   git config core.hooksPath scripts/git-hooks
+limit=$((50 * 1024 * 1024))
+bad=$(git diff --cached --name-only --diff-filter=AM | while IFS= read -r f; do
+  case "$f" in
+    .terraform/*|*/.terraform/*) echo "  $f  (terraform init output: ignored by .gitignore)"; continue ;;
+    *.tfstate|*.tfstate.*)       echo "  $f  (state file: keep it in the S3 backend)"; continue ;;
+    *.pem)                       echo "  $f  (private key)"; continue ;;
+  esac
+  size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+  if [ "$size" -gt "$limit" ]; then
+    echo "  $f  ($((size / 1024 / 1024)) MB, over 50 MB)"
+  fi
+done)
+if [ -n "$bad" ]; then
+  echo "Commit blocked by scripts/git-hooks/pre-commit. These files should not be in Git:"
+  echo "$bad"
+  echo "Unstage them with: git rm -r --cached <path>   then commit again."
+  exit 1
+fi
+exit 0

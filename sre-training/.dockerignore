@@ -1,0 +1,14 @@
+.git
+.venv
+infra
+lab-env
+tf-modules
+tf-k8s
+k8s
+helm
+monitoring
+jenkins
+tools
+*.tar.gz
+*.tfstate*
+.terraform

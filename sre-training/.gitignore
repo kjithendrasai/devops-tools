@@ -1,0 +1,38 @@
+# ---- Terraform (based on GitHub's official Terraform.gitignore) ----
+# Provider binaries and module copies that terraform init downloads, in ANY folder.
+# The AWS provider alone is about 800 MB: never commit it.
+**/.terraform/*
+# State files can hold secrets and belong in the S3 backend, not in Git
+*.tfstate
+*.tfstate.*
+# Crash logs
+crash.log
+crash.*.log
+# Variable files often hold personal or secret values; the two examples below are safe
+*.tfvars
+*.tfvars.json
+!**/envs/*/dev.tfvars
+# Saved plans
+*.tfplan
+tfplan
+# Local overrides
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+# CLI config files
+.terraformrc
+terraform.rc
+# DO commit .terraform.lock.hcl: it pins the provider versions for everyone
+# ---- Python ----
+.venv/
+__pycache__/
+coverage.xml
+.coverage
+.scannerwork/
+# ---- Build outputs ----
+*.tar.gz
+downloaded.tar.gz
+# ---- Mac and editors ----
+.DS_Store
+*.pem

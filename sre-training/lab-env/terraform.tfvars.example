@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars and edit
+region       = "ap-south-2" # Asia Pacific (Hyderabad), the class account region
+owner        = "ravi01"
+allowed_cidr = "203.0.113.10/32" # your LAPTOP's public IP: open https://checkip.amazonaws.com on the laptop (not in CloudShell)
+# key_name   = "lab-ravi01"      # optional: EC2 key pair for SSH / VS Code Remote-SSH (Part 0.5). Set it BEFORE the first apply
+# Trainees in the shared class account: use the trainer's network and only the host you need today
+# shared_subnet_id = "subnet-0123456789abcdef0"   # from the trainer: terraform output subnet_id
+# host_roles       = ["tools"]                    # Day 2: tools only; add "lab" on Day 3

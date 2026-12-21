@@ -1,0 +1,112 @@
+pipeline {
+  agent { label 'linux-lab' }
+  parameters {
+    choice(name: 'ACTION', choices: ['plan', 'apply', 'destroy'], description: 'plan only, plan + apply, or destroy')
+    string(name: 'ENV', defaultValue: 'dev', description: 'Folder under tf-modules/envs/')
+    string(name: 'OWNER', defaultValue: '', description: 'Your unique id: used in resource names and the state key')
+    string(name: 'STATE_BUCKET', defaultValue: '', description: 'S3 bucket that stores Terraform state')
+    string(name: 'ALLOWED_CIDR', defaultValue: '', description: 'Your public IP as x.x.x.x/32 (opens port 80 to you only)')
+  }
+  environment {
+    AWS_REGION = 'us-east-1'
+    TF_IN_AUTOMATION = 'true'
+    TF_INPUT = '0'
+    TF_DIR = "tf-modules/envs/${params.ENV}"
+    TF_PLUGIN_CACHE_DIR = '/var/lib/jenkins/.terraform.d/plugin-cache'
+  }
+  options {
+    timestamps()
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+    timeout(time: 45, unit: 'MINUTES')
+  }
+  stages {
+    stage('Check inputs') {
+      steps {
+        script {
+          if (!params.OWNER?.trim() || !params.STATE_BUCKET?.trim() || !params.ALLOWED_CIDR?.trim()) {
+            error('Fill OWNER, STATE_BUCKET and ALLOWED_CIDR in Build with Parameters')
+          }
+        }
+      }
+    }
+    stage('Tool versions') {
+      steps {
+        sh 'mkdir -p "$TF_PLUGIN_CACHE_DIR"'
+        sh 'terraform version && aws --version && aws sts get-caller-identity'
+      }
+    }
+    stage('Format check') {
+      steps {
+        sh 'terraform fmt -check -recursive tf-modules'
+      }
+    }
+    stage('Init') {
+      steps {
+        dir(env.TF_DIR) {
+          sh """
+            terraform init -input=false \\
+              -backend-config="bucket=${params.STATE_BUCKET}" \\
+              -backend-config="key=jenkins/${params.OWNER}/${params.ENV}/terraform.tfstate" \\
+              -backend-config="region=${env.AWS_REGION}" \\
+              -backend-config="use_lockfile=true" \\
+              -backend-config="encrypt=true"
+          """
+        }
+      }
+    }
+    stage('Validate') {
+      steps {
+        dir(env.TF_DIR) {
+          sh 'terraform validate'
+        }
+      }
+    }
+    stage('Security scan') {
+      steps {
+        sh 'trivy config --severity HIGH,CRITICAL --exit-code 0 tf-modules'
+      }
+    }
+    stage('Plan') {
+      when { expression { params.ACTION != 'destroy' } }
+      steps {
+        dir(env.TF_DIR) {
+          sh "terraform plan -input=false -var-file=${params.ENV}.tfvars -var owner=${params.OWNER} -var allowed_cidr=${params.ALLOWED_CIDR} -out=tfplan"
+          sh 'terraform show -no-color tfplan > tfplan.txt'
+        }
+        archiveArtifacts artifacts: "${env.TF_DIR}/tfplan.txt"
+      }
+    }
+    stage('Plan destroy') {
+      when { expression { params.ACTION == 'destroy' } }
+      steps {
+        dir(env.TF_DIR) {
+          sh "terraform plan -destroy -input=false -var-file=${params.ENV}.tfvars -var owner=${params.OWNER} -var allowed_cidr=${params.ALLOWED_CIDR} -out=tfplan"
+          sh 'terraform show -no-color tfplan > tfplan.txt'
+        }
+        archiveArtifacts artifacts: "${env.TF_DIR}/tfplan.txt"
+      }
+    }
+    stage('Approval') {
+      when { expression { params.ACTION == 'apply' || params.ACTION == 'destroy' } }
+      steps {
+        timeout(time: 15, unit: 'MINUTES') {
+          input message: "${params.ACTION} ${params.ENV} for ${params.OWNER}? Read tfplan.txt first.", ok: 'Approve'
+        }
+      }
+    }
+    stage('Apply') {
+      when { expression { params.ACTION == 'apply' || params.ACTION == 'destroy' } }
+      steps {
+        dir(env.TF_DIR) {
+          sh 'terraform apply -input=false tfplan'
+          sh 'terraform output || true'
+        }
+      }
+    }
+  }
+  post {
+    success { echo "Terraform ${params.ACTION} finished for ${params.ENV}" }
+    always { deleteDir() }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "hashicorp.terraform",
+    "ms-vscode-remote.remote-ssh",
+    "redhat.vscode-yaml",
+    "ms-python.python",
+    "ms-kubernetes-tools.vscode-kubernetes-tools",
+    "github.vscode-github-actions",
+    "ms-azuretools.vscode-docker"
+  ]
+}

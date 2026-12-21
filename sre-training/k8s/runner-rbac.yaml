@@ -1,0 +1,54 @@
+# Scoped access for the GitLab Runner: deploy only into lab-ci and lab-uat
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gitlab-deployer
+  namespace: lab-ci
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployer
+  namespace: lab-ci
+rules:
+  - apiGroups: ["", "apps"]
+    resources: [pods, pods/log, services, endpoints, configmaps, secrets, events, deployments, replicasets]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployer
+  namespace: lab-uat
+rules:
+  - apiGroups: ["", "apps"]
+    resources: [pods, pods/log, services, endpoints, configmaps, secrets, events, deployments, replicasets]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gitlab-deployer
+  namespace: lab-ci
+subjects:
+  - kind: ServiceAccount
+    name: gitlab-deployer
+    namespace: lab-ci
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: deployer
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gitlab-deployer
+  namespace: lab-uat
+subjects:
+  - kind: ServiceAccount
+    name: gitlab-deployer
+    namespace: lab-ci
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: deployer

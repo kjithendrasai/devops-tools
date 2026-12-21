@@ -1,0 +1,18 @@
+# Ingress demo (needs the ingress-nginx controller for kind; see the handbook, Day 4)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sre-lab
+  namespace: lab-dev
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sre-lab
+                port:
+                  number: 8080

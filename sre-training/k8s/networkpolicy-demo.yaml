@@ -1,0 +1,25 @@
+# 1) deny all inbound traffic to Pods in lab-dev, 2) allow only Pods labelled role=client
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: lab-dev
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-clients-to-app
+  namespace: lab-dev
+spec:
+  podSelector:
+    matchLabels: {app: sre-lab}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {role: client}
+      ports:
+        - {protocol: TCP, port: 8080}
