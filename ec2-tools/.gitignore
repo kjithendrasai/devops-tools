@@ -1,6 +1,6 @@
 **/.terraform/*
-*.tfstate
-*.tfstate.*
+# *.tfstate
+# *.tfstate.*
 *.tfplan
 *.pem
 terraform.tfvars
