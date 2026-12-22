@@ -56,7 +56,7 @@ pipeline {
             steps {
                 sh '''
                 cd ec2-tools
-                sh 'aws sts get-caller-identity'
+                aws sts get-caller-identity
                 terraform init
                 terraform plan
                 '''
