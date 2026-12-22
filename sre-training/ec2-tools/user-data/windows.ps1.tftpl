@@ -1,0 +1,25 @@
+<powershell>
+# First boot of the Windows desktop (rendered by Terraform): shortcuts to the lab tools on the Public Desktop.
+$desk = "C:\Users\Public\Desktop"
+function New-Shortcut([string]$name, [string]$url) {
+  Set-Content -Path (Join-Path $desk "$name.url") -Value "[InternetShortcut]`r`nURL=$url"
+}
+New-Shortcut "Jenkins" "http://${tools_ip}:8080"
+New-Shortcut "SonarQube" "http://${tools_ip}:9000"
+%{ if artifactory_ip != "" ~}
+New-Shortcut "Artifactory" "http://${artifactory_ip}:8082"
+%{ endif ~}
+%{ if monitoring_ip != "" ~}
+New-Shortcut "Grafana" "http://${monitoring_ip}:3000"
+New-Shortcut "Prometheus" "http://${monitoring_ip}:9090"
+New-Shortcut "Alertmanager" "http://${monitoring_ip}:9093"
+%{ endif ~}
+$notes = "Jenkins:     http://${tools_ip}:8080`r`nSonarQube:   http://${tools_ip}:9000"
+%{ if artifactory_ip != "" ~}
+$notes += "`r`nArtifactory: http://${artifactory_ip}:8082"
+%{ endif ~}
+%{ if monitoring_ip != "" ~}
+$notes += "`r`nGrafana:     http://${monitoring_ip}:3000`r`nPrometheus:  http://${monitoring_ip}:9090`r`nAlertmanager: http://${monitoring_ip}:9093"
+%{ endif ~}
+Set-Content -Path (Join-Path $desk "Lab addresses.txt") -Value $notes
+</powershell>

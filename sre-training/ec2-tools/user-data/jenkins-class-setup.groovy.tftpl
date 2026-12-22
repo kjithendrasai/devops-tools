@@ -1,0 +1,97 @@
+// Written by Terraform (ec2-tools). Paste the whole file into
+// Jenkins > Manage Jenkins > Script Console, then press Run. Safe to run again.
+// It creates: the agent SSH key credential, the level 4 practice credentials, one agent per trainee (label = name),
+// one Jenkins user and one folder per trainee, the class tool addresses as global
+// variables (LAB_SONAR_URL, LAB_ART_URL, LAB_PROMETHEUS_URL, LAB_GRAFANA_URL), and stops builds on the controller.
+// It prints each new user's password once: copy them for the trainees.
+import jenkins.model.Jenkins
+import hudson.model.User
+import hudson.slaves.DumbSlave
+import hudson.slaves.RetentionStrategy
+import hudson.slaves.EnvironmentVariablesNodeProperty
+import hudson.plugins.sshslaves.SSHLauncher
+import hudson.plugins.sshslaves.verifiers.NonVerifyingKeyVerificationStrategy
+import hudson.security.HudsonPrivateSecurityRealm
+import com.cloudbees.plugins.credentials.CredentialsScope
+import com.cloudbees.plugins.credentials.SystemCredentialsProvider
+import com.cloudbees.plugins.credentials.domains.Domain
+import com.cloudbees.jenkins.plugins.sshcredentials.impl.BasicSSHUserPrivateKey
+import com.cloudbees.hudson.plugins.folder.Folder
+import com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl
+import org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl
+import hudson.util.Secret
+
+def jenkins = Jenkins.get()
+
+// 1. The key the controller uses to log in to the agents as user jenkins
+def key = '''${agent_private_key}'''
+def store = SystemCredentialsProvider.getInstance().getStore()
+def cred = new BasicSSHUserPrivateKey(CredentialsScope.GLOBAL, 'agent-ssh', 'jenkins',
+    new BasicSSHUserPrivateKey.DirectEntryPrivateKeySource(key), '', 'Lab build agents (from Terraform)')
+def old = store.getCredentials(Domain.global()).find { it.id == 'agent-ssh' }
+if (old) { store.updateCredentials(Domain.global(), old, cred) } else { store.addCredentials(Domain.global(), cred) }
+println 'Credential agent-ssh ready'
+
+// Practice credentials for level 4 (only if they do not exist yet)
+def ids = store.getCredentials(Domain.global()).collect { it.id }
+if (!ids.contains('demo-token')) {
+  store.addCredentials(Domain.global(), new StringCredentialsImpl(CredentialsScope.GLOBAL, 'demo-token', 'Level 4 practice secret', Secret.fromString('practice-token-123')))
+}
+if (!ids.contains('demo-login')) {
+  store.addCredentials(Domain.global(), new UsernamePasswordCredentialsImpl(CredentialsScope.GLOBAL, 'demo-login', 'Level 4 practice login', 'demo-user', 'practice-password-123'))
+}
+println 'Credentials demo-token and demo-login ready'
+
+// 2. One agent per trainee: name agent-<name>, labels "<name> linux-lab", 2 executors
+def agents = [
+%{ for name, ip in agents ~}
+  ['${name}', '${ip}'],
+%{ endfor ~}
+]
+agents.each { a ->
+  def launcher = new SSHLauncher(a[1], 22, 'agent-ssh')
+  launcher.setSshHostKeyVerificationStrategy(new NonVerifyingKeyVerificationStrategy())
+  def node = new DumbSlave('agent-' + a[0], '/home/jenkins/agent', launcher)
+  node.setNumExecutors(2)
+  node.setLabelString(a[0] + ' linux-lab')
+  node.setRetentionStrategy(new RetentionStrategy.Always())
+  def existing = jenkins.getNode(node.getNodeName())
+  if (existing != null) { jenkins.removeNode(existing) }
+  jenkins.addNode(node)
+  println 'Agent ' + node.getNodeName() + ' -> ' + a[1] + ' (labels: ' + node.getLabelString() + ')'
+}
+
+// 3. One Jenkins user and one folder per trainee
+def realm = jenkins.getSecurityRealm()
+def chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+def rnd = new java.security.SecureRandom()
+agents.each { a ->
+  if (realm instanceof HudsonPrivateSecurityRealm) {
+    if (User.getById(a[0], false) == null) {
+      def pw = (1..12).collect { chars[rnd.nextInt(chars.length())] }.join()
+      realm.createAccount(a[0], pw)
+      println 'User ' + a[0] + '  password ' + pw
+    } else {
+      println 'User ' + a[0] + ' already exists'
+    }
+  }
+  if (jenkins.getItem(a[0]) == null) {
+    jenkins.createProject(Folder.class, a[0])
+    println 'Folder ' + a[0] + ' created'
+  }
+}
+
+// 4. Class tool addresses for every pipeline (levels 6 and 6b read them)
+def props = jenkins.getGlobalNodeProperties()
+def envProp = props.get(EnvironmentVariablesNodeProperty.class)
+if (envProp == null) { envProp = new EnvironmentVariablesNodeProperty(); props.add(envProp) }
+envProp.getEnvVars().put('LAB_SONAR_URL', '${sonar_url}')
+envProp.getEnvVars().put('LAB_ART_URL', '${art_url}')
+envProp.getEnvVars().put('LAB_PROMETHEUS_URL', '${prometheus_url}')
+envProp.getEnvVars().put('LAB_GRAFANA_URL', '${grafana_url}')
+println 'Global variables: LAB_SONAR_URL=${sonar_url}  LAB_ART_URL=${art_url}  LAB_PROMETHEUS_URL=${prometheus_url}  LAB_GRAFANA_URL=${grafana_url}'
+
+// 5. Builds run on the agents, not on the controller
+jenkins.setNumExecutors(0)
+jenkins.save()
+println 'Done: open Manage Jenkins > Nodes; every agent should turn online within 2 minutes.'

@@ -5,17 +5,19 @@ Put this folder in your Git repository (handbook Part 0); each trainee forks it.
 
 | Folder | Purpose |
 |---|---|
+| ec2-tools/ | Terraform for the shared class lab (Jenkins + SonarQube, Artifactory, monitoring, one agent per trainee, Windows desktop). Start with ec2-tools/README.md. Handbook Part L |
+| monitoring/stack/ | Prometheus, Grafana, Alertmanager: dashboards, SLO rules, alerts. Started by scripts/setup-monitoring.sh |
 | lab-env/ | Terraform: builds the lab (VPC, tools host, lab host, IAM role). Run from AWS CloudShell. Handbook Part A |
 | scripts/ | Terraform in CloudShell, state bucket, host IPs, stop/start, host check, runner kubeconfig |
 | tools/ | Install scripts and compose files: Jenkins, Trivy, SonarQube, SonarScanner, Artifactory OSS, kubectl/Kind/Helm/k6, GitLab Runner |
 | infra/, import-demo/ | Day 1 Terraform labs |
-| jenkins/ | Jenkinsfile levels 1 to 7. Handbook Part C |
+| jenkins/ | Jenkinsfile levels 1 to 7, and 9 (run the app and watch it in Grafana); level 8 is tf-modules/Jenkinsfile. Handbook Part C |
 | tf-modules/ | Reusable modules + envs/dev + Jenkinsfile that deploys them. Handbook Part B |
 | app.py, test_app.py, Dockerfile, requirements.txt | Sample app used all week |
 | Jenkinsfile, Jenkinsfile-test | Full CI pipeline (= jenkins level 6) and a first test pipeline |
 | .github/workflows/ | GitHub Actions: fmt, validate, Trivy, plan with OIDC |
 | .gitlab-ci.yml | GitLab CI/CD to Kubernetes with manual promotion |
-| k8s/, helm/, tf-k8s/, monitoring/, load.js | Days 3 to 5 |
+| k8s/, helm/, tf-k8s/, monitoring/*.yaml, load.js | Days 3 to 5 (Kubernetes versions of the alert and ServiceMonitor) |
 | fallback-t2micro/ | Day 2 on one t2.micro per trainee: Jenkins with swap, SonarQube Cloud, artifacts in S3. Handbook Part F |
 | scripts/verify-tools.sh | Smoke test: PASS/FAIL for every installed tool |
 

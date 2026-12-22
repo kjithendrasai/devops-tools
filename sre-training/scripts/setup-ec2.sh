@@ -5,18 +5,23 @@
 # Installs: 2 GB swap, the kernel settings SonarQube needs, Docker + Compose, Java 21,
 # Jenkins (small heap), Trivy, SonarScanner, Terraform, AWS CLI, and starts SonarQube in Docker.
 #
-# Run from the unzipped kit:   sudo bash sre-training/scripts/setup-ec2.sh [all|jenkins|sonar]
-#   all     (default) everything on one host
+# Run from the unzipped kit:   sudo bash sre-training/scripts/setup-ec2.sh [all|jenkins|sonar|agent|monitoring]
+#   all     (default) Jenkins controller, SonarQube and the build tools on one host
 #   jenkins Jenkins, Trivy, Terraform, SonarScanner, AWS CLI (no SonarQube server)
 #   sonar   SonarQube + PostgreSQL only
+#   agent   a Jenkins build agent: Java, Docker, Trivy, Terraform, SonarScanner, AWS CLI, user jenkins
+#   monitoring  Prometheus, Grafana and Alertmanager in Docker (scripts/setup-monitoring.sh)
+# Every role also runs the Prometheus node exporter on port 9100.
 # Safe to run again: each step skips what is already there.
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "Run it with sudo: sudo bash $0"; exit 1; }
 
 KIT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 ROLE="${1:-all}"
-case "$ROLE" in all|jenkins|sonar) ;; *) echo "Role must be all, jenkins or sonar"; exit 1 ;; esac
+case "$ROLE" in all|jenkins|sonar|agent|monitoring) ;; *) echo "Role must be all, jenkins, sonar, agent or monitoring"; exit 1 ;; esac
 want() { [ "$ROLE" = all ] || [ "$ROLE" = "$1" ]; }
+# Build tools (Trivy, Terraform, AWS CLI, SonarScanner) go on Jenkins hosts and on agents
+tools() { want jenkins || [ "$ROLE" = agent ]; }
 LOG=/var/log/lab-setup.log
 exec > >(tee -a "$LOG") 2>&1
 step() { printf '\n===== %s =====\n' "$1"; }
@@ -73,7 +78,7 @@ step "3. Packages (Docker; for Jenkins hosts also Java 21, Jenkins, Trivy, Terra
 if [ "$OS" = ubuntu ]; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -y
-  apt-get install -y ca-certificates curl gnupg unzip zip jq git wget python3 fontconfig openjdk-21-jre
+  apt-get install -y ca-certificates curl gnupg unzip zip jq git wget python3 python3-venv python3-pip fontconfig openjdk-21-jre
   CODENAME=$VERSION_CODENAME
   install -m 0755 -d /etc/apt/keyrings
   # Docker
@@ -96,7 +101,8 @@ if [ "$OS" = ubuntu ]; then
     > /etc/apt/sources.list.d/jenkins.list
   apt-get update -y
   PKGS="docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin"
-  want jenkins && PKGS="$PKGS terraform trivy jenkins"
+  if tools; then PKGS="$PKGS terraform trivy"; fi
+  if want jenkins; then PKGS="$PKGS jenkins"; fi
   apt-get install -y $PKGS
 else
   dnf install -y --allowerasing git jq unzip zip wget tar gzip fontconfig dnf-plugins-core \
@@ -123,16 +129,21 @@ REPO
   curl -fsSL https://pkg.jenkins.io/redhat-stable/jenkins.repo -o /etc/yum.repos.d/jenkins.repo
   rpm --import https://pkg.jenkins.io/redhat-stable/jenkins.io-2026.key \
     || rpm --import https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key
-  if want jenkins; then dnf install -y terraform trivy jenkins; fi
+  if tools; then dnf install -y terraform trivy python3-pip; fi
+  if want jenkins; then dnf install -y jenkins; fi
 fi
 
 step "4. Docker service and groups"
 systemctl enable --now docker
+if [ "$ROLE" = agent ] && ! id jenkins >/dev/null 2>&1; then
+  useradd -m -s /bin/bash jenkins   # Jenkins connects to the agent as this user over SSH
+fi
+if [ "$ROLE" = agent ]; then install -d -o jenkins -g jenkins /home/jenkins/agent; fi
 for u in $LAB_USERS jenkins; do
   if id "$u" >/dev/null 2>&1; then usermod -aG docker "$u"; fi
 done
 
-if want jenkins; then
+if tools; then
 step "5. AWS CLI"
 if ! command -v aws >/dev/null; then
   curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
@@ -140,6 +151,9 @@ if ! command -v aws >/dev/null; then
 fi
 aws --version
 
+fi
+
+if want jenkins; then
 # 512 MB heap when Jenkins shares the host with SonarQube, 1 GB when it has the host to itself
 HEAP=512m; [ "$ROLE" = jenkins ] && HEAP=1g
 step "6. Jenkins: $HEAP heap"
@@ -151,14 +165,30 @@ CONF
 systemctl daemon-reload
 systemctl enable jenkins
 systemctl restart jenkins
+fi
 
+if tools; then
 step "7. SonarScanner"
 command -v sonar-scanner >/dev/null || bash "$KIT_DIR/tools/install-sonar-scanner.sh"
+if want jenkins; then systemctl restart jenkins; fi
 fi
 
 if want sonar; then
   step "8. SonarQube + PostgreSQL in Docker"
   docker compose -f "$KIT_DIR/tools/sonarqube/compose.yaml" up -d
+fi
+
+step "9. Prometheus node exporter (port 9100, read by the class monitoring server)"
+if docker inspect node-exporter >/dev/null 2>&1; then
+  docker start node-exporter >/dev/null
+else
+  docker run -d --name node-exporter --restart unless-stopped --net host --pid host \
+    -v /:/host:ro,rslave prom/node-exporter:latest --path.rootfs=/host
+fi
+
+if [ "$ROLE" = monitoring ]; then
+  step "10. Prometheus, Grafana and Alertmanager"
+  bash "$KIT_DIR/scripts/setup-monitoring.sh"
 fi
 
 # The lab files belong to the login user, not root
@@ -179,6 +209,8 @@ if want jenkins; then
   fi
 fi
 if want sonar; then echo "SonarQube: http://$IP:9000   admin / admin, change it at first sign-in (ready in about 2 minutes)"; fi
+if [ "$ROLE" = monitoring ]; then echo "Grafana:   http://$IP:3000   Prometheus: http://$IP:9090   Alertmanager: http://$IP:9093"; fi
+if [ "$ROLE" = agent ]; then echo "Build agent ready: the Jenkins controller connects as user jenkins over SSH (folder /home/jenkins/agent)"; fi
 echo "Setup finished for role: $ROLE"
 if [ -n "${SUDO_USER:-}" ]; then
   echo "Next: type exit, connect again (so docker works without sudo), then:"

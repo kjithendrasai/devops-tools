@@ -1,0 +1,57 @@
+groups:
+  - name: sre-lab-sli
+    rules:
+      # SLI: share of requests that succeeded over 5 minutes, per trainee
+      - record: sli:lab_availability:ratio_rate5m
+        expr: |
+          sum by (owner) (rate(lab_http_requests_total{status="200"}[5m]))
+          /
+          sum by (owner) (rate(lab_http_requests_total[5m]))
+      # 95th percentile response time over 5 minutes, per trainee
+      - record: sli:lab_latency_p95:seconds_5m
+        expr: |
+          histogram_quantile(0.95, sum by (owner, le) (rate(lab_http_request_duration_seconds_bucket[5m])))
+
+  - name: sre-lab-alerts
+    rules:
+      - alert: LabAppHighErrorRate
+        expr: |
+          (
+            sum by (owner) (rate(lab_http_requests_total{status=~"5.."}[1m]))
+            /
+            sum by (owner) (rate(lab_http_requests_total[1m]))
+          ) > 0.05
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.owner }}: sample app error rate above 5 percent"
+          description: "More than 5% of requests return 5xx. Check the app container on agent-{{ $labels.owner }}."
+      - alert: LabAppHighLatency
+        expr: sli:lab_latency_p95:seconds_5m > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.owner }}: 95% of requests take longer than 0.5 s"
+      - alert: LabAppDown
+        expr: up{job="sre-lab-app"} == 0
+        for: 5m
+        labels:
+          severity: info
+        annotations:
+          summary: "{{ $labels.owner }}: sample app not answering on port 8080 (not started yet?)"
+      - alert: InstanceDown
+        expr: up{job="node"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} is not answering"
+      - alert: HostHighMemory
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} memory above 90 percent"

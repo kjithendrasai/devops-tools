@@ -13,7 +13,7 @@ provider "aws" {
   default_tags {
     tags = {
       Project = "devops-sre-lab"
-      Owner   = var.owner
+      Lab     = var.prefix
     }
   }
 }

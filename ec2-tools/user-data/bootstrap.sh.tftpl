@@ -1,0 +1,45 @@
+#!/bin/bash
+# First boot of a Linux lab server (rendered by Terraform). Log: /var/log/lab-bootstrap.log
+# role all = Jenkins controller + SonarQube; role agent = Jenkins build agent;
+# role monitoring = Prometheus + Grafana + Alertmanager. Every role runs the node exporter.
+exec > >(tee -a /var/log/lab-bootstrap.log) 2>&1
+set -x
+hostnamectl set-hostname ${host_name}
+# Read by setup-monitoring.sh: which servers Prometheus looks for
+export LAB_TAG=${lab} AWS_REGION=${region}
+
+%{ if agent_public_key != "" ~}
+# The Jenkins controller logs in to this agent as user jenkins with this key
+id jenkins >/dev/null 2>&1 || useradd -m -s /bin/bash jenkins
+install -d -m 700 -o jenkins -g jenkins /home/jenkins/.ssh
+echo "${agent_public_key}" > /home/jenkins/.ssh/authorized_keys
+chown jenkins:jenkins /home/jenkins/.ssh/authorized_keys
+chmod 600 /home/jenkins/.ssh/authorized_keys
+install -d -o jenkins -g jenkins /home/jenkins/agent
+%{ endif ~}
+
+# AWS CLI, then the lab kit from S3 into /home/ubuntu/sre-training
+snap wait system seed.loaded
+snap install aws-cli --classic
+cd /home/ubuntu
+if /snap/bin/aws s3 cp "${kit_s3_uri}" kit.zip --region ${region}; then
+  python3 -m zipfile -e kit.zip .
+  chown -R ubuntu:ubuntu sre-training kit.zip
+  echo "Lab kit ready in /home/ubuntu/sre-training"
+else
+  echo "Could not download ${kit_s3_uri}"
+fi
+
+# Install every tool for this role
+if [ -d /home/ubuntu/sre-training ] \
+  && bash /home/ubuntu/sre-training/scripts/setup-ec2.sh ${role} \
+%{ if role == "agent" ~}
+  && bash /home/ubuntu/sre-training/tools/install-k8s-tools.sh \
+%{ endif ~}
+  ; then
+  echo "All tools installed"
+else
+  echo "INSTALL FAILED: read /var/log/lab-setup.log, then run: sudo bash /home/ubuntu/sre-training/scripts/setup-ec2.sh ${role}"
+fi
+touch /var/lib/lab-bootstrap.done
+echo "Bootstrap finished"

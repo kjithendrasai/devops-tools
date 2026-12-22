@@ -1,0 +1,9 @@
+# Alerts show in the Alertmanager UI (port 9093). Add an email or Slack receiver here for real use.
+route:
+  receiver: lab
+  group_by: [alertname, owner]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+receivers:
+  - name: lab

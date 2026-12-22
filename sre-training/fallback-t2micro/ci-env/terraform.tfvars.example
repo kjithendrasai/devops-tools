@@ -1,4 +1,0 @@
-# Copy to terraform.tfvars and edit
-region       = "us-east-1"        # use the region from your lab credentials mail
-owner        = "ravi01"
-allowed_cidr = "203.0.113.10/32" # your LAPTOP's public IP: open https://checkip.amazonaws.com on the laptop

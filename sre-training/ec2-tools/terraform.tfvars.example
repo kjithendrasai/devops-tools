@@ -1,0 +1,11 @@
+# One agent, Jenkins user and folder per name. Add "trainer" for your own agent.
+trainees = ["trainer", "user1", "user2", "user3", "user4", "user5", "user6", "user7"]
+
+# Windows desktops (for people whose network blocks the lab ports). Usually just you.
+windows_users = ["trainer"]
+
+# ---- Optional ----
+# agent_instance_type   = "t3.medium"         # bigger agents for Kubernetes days
+# windows_instance_type = "t3.micro"          # cheaper, but Edge is slow with 1 GB
+# create_artifactory    = false               # skip Artifactory (use level 6b with S3)
+# allowed_cidr          = "203.0.113.0/24"    # only your office or home network instead of public

@@ -7,7 +7,7 @@ pipeline {
   agent { label 'linux-lab' }
   parameters {
     string(name: 'OWNER', defaultValue: '', description: 'Your unique id (artifact name and SonarQube project key)')
-    string(name: 'SONAR_URL', defaultValue: 'http://localhost:9000', description: 'SonarQube server, or https://sonarcloud.io')
+    string(name: 'SONAR_URL', defaultValue: '', description: 'SonarQube server; empty = the class SonarQube (LAB_SONAR_URL), or https://sonarcloud.io')
     string(name: 'SONAR_ORG', defaultValue: '', description: 'SonarQube Cloud organization key (leave empty for your own server)')
     string(name: 'ARTIFACT_BUCKET', defaultValue: '', description: 'S3 bucket for artifacts (your state bucket works)')
   }
@@ -37,6 +37,7 @@ pipeline {
       steps {
         withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
           sh '''
+            SONAR_URL="${SONAR_URL:-${LAB_SONAR_URL:-http://localhost:9000}}"
             KEY="sre-lab-${OWNER}"; ORG_ARG=""
             if [ -n "$SONAR_ORG" ]; then KEY="${SONAR_ORG}_sre-lab-${OWNER}"; ORG_ARG="-Dsonar.organization=$SONAR_ORG"; fi
             sonar-scanner -Dsonar.host.url="$SONAR_URL" $ORG_ARG \
