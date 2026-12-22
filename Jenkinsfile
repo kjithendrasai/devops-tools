@@ -14,6 +14,9 @@ pipeline {
     environment {
         APP_NAME = 'sre-lab'
         greetings = "building ${env.JOB_NAME}"
+        AWS_DEFAULT_REGION    = 'ap-south-2'
+        AWS_ACCESS_KEY_ID     = credentials('aws-access-key-id')
+        AWS_SECRET_ACCESS_KEY = credentials('aws-secret-access-key')
     }
 
     stages {
@@ -53,6 +56,7 @@ pipeline {
             steps {
                 sh '''
                 cd ec2-tools
+                sh 'aws sts get-caller-identity'
                 terraform init
                 terraform plan
                 '''
