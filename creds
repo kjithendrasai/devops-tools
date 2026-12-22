@@ -63,3 +63,31 @@ Global variables: LAB_SONAR_URL=http://172.31.29.148:9000  LAB_ART_URL=http://17
 Done: open Manage Jenkins > Nodes; agent-shared should turn online within 2 minutes.
 REST API
 Jenkins 2.580.3
+
+
+
+
+
+user1  Lab-7de699cd3cA9
+user2  Lab-9b5ef0c10bA9
+user3  Lab-9abd0b3a58A9
+user4  Lab-3bc025a3a2A9
+user5  Lab-957f4e0938A9
+user6  Lab-3ecd5980ecA9
+user7  Lab-b57a89160dA9
+user8  Lab-9931afb86fA9
+user9  Lab-4b4e2733e7A9
+user10  Lab-9d4fff0723A9
+user11  Lab-d7d5197d79A9
+user12  Lab-b6a894d5d1A9
+user13  Lab-f96d0cc851A9
+user14  Lab-c82ecd62b3A9
+user15  Lab-f5d9ca00e3A9
+user16  Lab-d9dfb24d16A9
+user17  Lab-d0a9fd3052A9
+user18  Lab-564513af75A9
+user19  Lab-16cc7c53fcA9
+user20  Lab-71cebca3c8A9
+user21  Lab-66659bf8ffA9
+user22  Lab-66f0a7bbceA9
+user23  Lab-c6af361815A9
