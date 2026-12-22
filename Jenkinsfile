@@ -1,8 +1,8 @@
 pipeline {
-    agent 
-    {
-        label 'agent-shared-1'
-    }
+    agent any
+    // {
+    //     label 'agent-shared-1'
+    // }
     tools {
         jdk 'jdk-27'
     }
