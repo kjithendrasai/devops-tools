@@ -1,0 +1,92 @@
+Jenkins
+http://16.112.26.208:8080
+SonarQube
+http://16.112.26.208:9000
+JFrog Artifactory
+http://18.60.57.46:8082
+Grafana
+http://16.113.11.225:3000
+Prometheus
+http://16.113.11.225:9090
+Alertmanager
+http://16.113.11.225:9093
+
+User user1  password rbvGVdbmk75A
+Folder user1 created
+User user10  password 63xyCaSdPuMj
+Folder user10 created
+User user11  password Xkfph2hRuyD5
+Folder user11 created
+User user12  password C3unhbUnZwEX
+Folder user12 created
+User user13  password Kji9uHvKPCbN
+Folder user13 created
+User user14  password gUDqdBExANFH
+Folder user14 created
+User user15  password EA2f9wa7dBXJ
+Folder user15 created
+User user16  password RAXuUwbMPfA2
+Folder user16 created
+User user17  password sk5ZVvy9jwPL
+Folder user17 created
+User user18  password wQGqqghad8gi
+Folder user18 created
+User user19  password thEQfWhTmKzD
+Folder user19 created
+User user2  password Jc8zM83VTSBa
+Folder user2 created
+User user20  password MwNcYHq8SUk2
+Folder user20 created
+User user21  password Aa46pLA4pXAG
+Folder user21 created
+User user22  password 8cwVr2PFp5Rq
+Folder user22 created
+User user23  password fCDcv7Qd8VKG
+Folder user23 created
+User user24  password Xgh9xuSwjWrk
+Folder user24 created
+User user3  password KNZ8gNbQiDqY
+Folder user3 created
+User user4  password cXnmjNDnYSc4
+Folder user4 created
+User user5  password Ria7NBqXjrru
+Folder user5 created
+User user6  password cUs2qWp376JM
+Folder user6 created
+User user7  password WiqNqsXkunmH
+Folder user7 created
+User user8  password CghJ6maty3VN
+Folder user8 created
+User user9  password ypEPFzp7CjJi
+Folder user9 created
+Global variables: LAB_SONAR_URL=http://172.31.29.148:9000  LAB_ART_URL=http://172.31.22.87:8082/artifactory  LAB_PROMETHEUS_URL=http://172.31.18.48:9090  LAB_GRAFANA_URL=http://172.31.18.48:3000
+Done: open Manage Jenkins > Nodes; agent-shared should turn online within 2 minutes.
+REST API
+Jenkins 2.580.3
+
+
+ssh passwords
+
+user1 qc7e1dG8NxBsAvxG
+user2 KNBtx6aRj3q6oYXo
+user3 7ibGzMR9xoTHHXGs
+user4 HjVRBYTKeDiW6Pth
+user5 PHtmi73s6q5NKvt1
+user6 h63L7GpHs4t67Ak2
+user7 a482Hz62Dtt3uRip
+user8 t3ZEbmBu74159JsX
+user9 pwLdv6TtwnmWJmab
+user10 5Hd7HdeDf7uAUwTn
+user11 4rSnfCr558Grj6Uh
+user12 sq1ZnMiJEGEmYQE7
+user13 V3EEGqoGpX1w8nUw
+user14 6fFpzNGUxT4Xiiu4
+user15 4xof6qLqHuXpXgER
+user16 8GGEF4JEWTccxybE
+user17 TgiG12eG8vHgzhkh
+user18 LiYCZKsmvcMvvLpc
+user19 NXbRDb69ujic3XMy
+user20 Q9Mac9keojCqHxym
+user21 RekPbWxKbsutzna3
+user22 Jvz2uFNSCLPfbVYy
+user23 FcKrooU8TUsKAfdt
