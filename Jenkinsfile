@@ -1,71 +1,37 @@
 pipeline {
     agent any
-    // {
-    //     label 'agent-shared-1'
-    // }
-    // tools {
-    //     jdk 'jdk-27'
-    // }
-    parameters {
-        string (name: 'TARGET', defaultValue: 'dev', description: 'Environment value')
-        choice (name: 'LEVEL', choices: ['quick', 'full'], description: 'How much to run')
-        booleanParam(name: 'Fail_on_purpose', defaultValue: false, description: 'Fail the build')
-    }
     environment {
-        APP_NAME = 'sre-lab'
-        greetings = "building ${env.JOB_NAME}"
-        AWS_DEFAULT_REGION    = 'ap-south-2'
-        AWS_ACCESS_KEY_ID     = credentials('aws-access-key-id')
-        AWS_SECRET_ACCESS_KEY = credentials('aws-secret-access-key')
+        IMAGE = 'sghosh17/sre-lab'
+        TAG   = "${env.BUILD_NUMBER}"
+        NS    = 'user23'
     }
     stages {
-        stage('Always run'){
-            steps{
-                echo "Target is ${params.TARGET}, level is ${params.LEVEL}"
-            }
-        }
-        stage('when full') {
-            when { expression { params.LEVEL == 'full' }}
+        stage('Build image') {
             steps {
-                echo "Running the full set"
+                sh 'docker build -t $IMAGE:$TAG .'
             }
         }
-        stage('info') {
+        stage('Push to Docker Hub') {
             steps {
-                echo "${greetings}, build number ${env.BUILD_NUMBER}"
+                withCredentials([usernamePassword(credentialsId: 'docker-user23',
+                                 usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
+                    sh '''
+                        echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
+                        docker push $IMAGE:$TAG
+                        docker logout
+                    '''
+                }
             }
         }
-        stage('Hello') {
-            steps {
-                echo 'Hello World'
-            }
-        }
-        stage('Tools') {
+        stage('Deploy to Kubernetes') {
             steps {
                 sh '''
-                    git --version
-                    docker --version
-                    terraform version
-                    python3 --version
-                    java --version
-                '''
-            }
-        }
-        stage('plan'){
-            steps {
-                sh '''
-                cd ec2-tools
-                aws sts get-caller-identity
-                terraform init
-                terraform plan
-                '''
-            }
-        }
-        stage('apply'){
-            steps {
-                sh '''
-                cd ec2-tools
-                terraform apply -auto-approve
+                
+                    kubectl create namespace $NS --dry-run=client -o yaml | kubectl apply -f -
+                    kubectl create deployment sre-lab --image=$IMAGE:$TAG --port=8080 -n $NS \
+                      --dry-run=client -o yaml | kubectl apply -f -
+                    kubectl rollout status deployment/sre-lab -n $NS --timeout=180s
+                    kubectl get pods -n $NS -o wide
                 '''
             }
         }
