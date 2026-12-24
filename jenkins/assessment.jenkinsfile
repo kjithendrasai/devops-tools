@@ -1,0 +1,14 @@
+pipeline {
+    agent {label 'linux-lab'}
+    parameters {
+        string(name:'OWNER',defaultValue: 'userN',description:'user8')
+        string(name:'APP_PORT',defaultValue:'8081'description:'8080')
+    }
+    stages {
+        stage('checkout') {
+            steps {
+                checkout scm
+            }
+        }
+    }
+}
